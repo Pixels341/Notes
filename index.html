@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1a1a2e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Notes</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f1a;
+      --surface: #1a1a2e;
+      --surface2: #22223a;
+      --surface3: #2d2d4a;
+      --accent: #6c63ff;
+      --accent2: #ff6584;
+      --text: #e8e8f0;
+      --text2: #9999b8;
+      --border: #2d2d4a;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --radius: 14px;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 16px;
+      overflow: hidden;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 480px;
+      margin: 0 auto;
+      position: relative;
+    }
+
+    /* ── Top bar ───────────────────────────────── */
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: calc(var(--safe-top) + 14px) 16px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .topbar .back-btn {
+      display: none;
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 22px;
+      cursor: pointer;
+      padding: 4px 8px 4px 0;
+      line-height: 1;
+    }
+
+    .topbar h1 {
+      font-size: 20px;
+      font-weight: 700;
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar .actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      background: var(--surface3);
+      border: none;
+      color: var(--text);
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .icon-btn:active { background: var(--accent); }
+
+    /* ── Search ────────────────────────────────── */
+    .search-wrap {
+      padding: 10px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .search-wrap input {
+      width: 100%;
+      background: var(--surface3);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 14px;
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+    }
+
+    .search-wrap input::placeholder { color: var(--text2); }
+    .search-wrap input:focus { border-color: var(--accent); }
+
+    /* ── Breadcrumb ────────────────────────────── */
+    .breadcrumb {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      font-size: 13px;
+      color: var(--text2);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .breadcrumb span { cursor: pointer; }
+    .breadcrumb span:hover { color: var(--accent); }
+    .breadcrumb .sep { color: var(--border); }
+
+    /* ── Scroll area ───────────────────────────── */
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      padding: 12px 16px calc(var(--safe-bottom) + 80px);
+    }
+
+    /* ── Section labels ────────────────────────── */
+    .section-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text2);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin: 12px 0 6px;
+    }
+
+    /* ── Folder card ───────────────────────────── */
+    .folder-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 14px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: background 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    .folder-card:active { background: var(--surface3); }
+
+    .folder-icon {
+      font-size: 28px;
+      flex-shrink: 0;
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+    }
+
+    .folder-info { flex: 1; min-width: 0; }
+    .folder-name { font-size: 16px; font-weight: 600; }
+    .folder-meta { font-size: 13px; color: var(--text2); margin-top: 2px; }
+
+    .folder-chevron { color: var(--text2); font-size: 18px; }
+
+    .folder-actions {
+      display: flex;
+      gap: 4px;
+    }
+
+    .small-btn {
+      background: none;
+      border: none;
+      color: var(--text2);
+      padding: 6px;
+      font-size: 16px;
+      cursor: pointer;
+      border-radius: 8px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .small-btn:active { color: var(--accent); background: var(--surface3); }
+
+    /* ── Note card ─────────────────────────────── */
+    .note-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: background 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      position: relative;
+    }
+
+    .note-card:active { background: var(--surface3); }
+
+    .note-card-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .note-type-badge {
+      font-size: 18px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .note-card-info { flex: 1; min-width: 0; }
+    .note-title { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .note-preview { font-size: 13px; color: var(--text2); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .note-date { font-size: 11px; color: var(--text2); margin-top: 4px; }
+
+    .note-card-actions {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: flex;
+      gap: 2px;
+    }
+
+    /* ── FAB ───────────────────────────────────── */
+    .fab-container {
+      position: fixed;
+      bottom: calc(var(--safe-bottom) + 20px);
+      right: 50%;
+      transform: translateX(calc(50% - 16px + min(0px, calc(50vw - 240px))));
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+      z-index: 100;
+    }
+
+    .fab-menu {
+      display: none;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .fab-menu.open { display: flex; }
+
+    .fab-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .fab-item-label {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 14px;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+
+    .fab-item-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+      transition: transform 0.15s;
+    }
+
+    .fab-item-btn:active { transform: scale(0.92); }
+
+    .fab-main {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: none;
+      color: #fff;
+      font-size: 26px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 16px rgba(108,99,255,0.5);
+      transition: transform 0.2s, background 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .fab-main.open { background: var(--accent2); transform: rotate(45deg); }
+    .fab-main:active { transform: scale(0.9) rotate(45deg); }
+
+    /* ── Modal ─────────────────────────────────── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      z-index: 200;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 20px 20px 0 0;
+      padding: 20px 20px calc(var(--safe-bottom) + 20px);
+      width: 100%;
+      max-width: 480px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      animation: slideUp 0.25s ease;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .modal-handle {
+      width: 36px;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin: 0 auto 16px;
+    }
+
+    .modal h2 { font-size: 18px; font-weight: 700; margin-bottom: 16px; }
+
+    .modal label {
+      display: block;
+      font-size: 13px;
+      color: var(--text2);
+      margin-bottom: 6px;
+      margin-top: 12px;
+    }
+
+    .modal input, .modal select, .modal textarea {
+      width: 100%;
+      background: var(--surface3);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+      font-family: inherit;
+    }
+
+    .modal input:focus, .modal select:focus, .modal textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .modal select option { background: var(--surface2); }
+
+    .modal-btns {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 13px;
+      border-radius: 12px;
+      border: none;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: opacity 0.15s;
+    }
+
+    .btn:active { opacity: 0.8; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-secondary { background: var(--surface3); color: var(--text); }
+    .btn-danger { background: var(--accent2); color: #fff; }
+
+    /* ── Note editor ───────────────────────────── */
+    #note-editor {
+      display: none;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 480px;
+      margin: 0 auto;
+      position: fixed;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      background: var(--bg);
+      z-index: 150;
+    }
+
+    #note-editor.open { display: flex; }
+
+    .editor-topbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: calc(var(--safe-top) + 14px) 16px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .editor-topbar h2 {
+      flex: 1;
+      font-size: 17px;
+      font-weight: 600;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    #editor-title {
+      width: 100%;
+      background: none;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+      outline: none;
+      flex-shrink: 0;
+    }
+
+    #editor-title::placeholder { color: var(--text2); }
+
+    /* ── Text editor ───────────────────────────── */
+    #editor-body {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    #editor-textarea {
+      width: 100%;
+      height: 100%;
+      min-height: 200px;
+      background: none;
+      border: none;
+      padding: 14px 16px;
+      color: var(--text);
+      font-size: 16px;
+      line-height: 1.6;
+      outline: none;
+      resize: none;
+      font-family: inherit;
+    }
+
+    /* ── List editor ───────────────────────────── */
+    #list-editor {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 10px 16px;
+    }
+
+    .list-item-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .list-item-row:last-child { border-bottom: none; }
+
+    .list-check {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid var(--text2);
+      background: none;
+      flex-shrink: 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      transition: background 0.15s, border-color 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .list-check.checked {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .list-item-text {
+      flex: 1;
+      background: none;
+      border: none;
+      color: var(--text);
+      font-size: 16px;
+      outline: none;
+      padding: 4px 0;
+      font-family: inherit;
+    }
+
+    .list-item-text.done {
+      text-decoration: line-through;
+      color: var(--text2);
+    }
+
+    .list-del-btn {
+      background: none;
+      border: none;
+      color: var(--text2);
+      font-size: 20px;
+      cursor: pointer;
+      padding: 4px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .list-del-btn:active { color: var(--accent2); }
+
+    .add-list-item-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 15px;
+      cursor: pointer;
+      padding: 12px 0 6px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ── Folder color picker ───────────────────── */
+    .color-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .color-dot {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 3px solid transparent;
+      transition: border-color 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .color-dot.selected { border-color: #fff; }
+
+    /* ── Emoji row ─────────────────────────────── */
+    .emoji-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .emoji-opt {
+      font-size: 22px;
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 8px;
+      border: 2px solid transparent;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .emoji-opt.selected { border-color: var(--accent); background: var(--surface3); }
+
+    /* ── Empty state ───────────────────────────── */
+    .empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text2);
+    }
+
+    .empty .icon { font-size: 52px; margin-bottom: 12px; }
+    .empty p { font-size: 15px; }
+
+    /* ── Context menu ──────────────────────────── */
+    .ctx-menu {
+      display: none;
+      position: fixed;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      z-index: 300;
+      min-width: 160px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+
+    .ctx-menu.open { display: block; }
+
+    .ctx-item {
+      padding: 13px 16px;
+      cursor: pointer;
+      font-size: 15px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .ctx-item:last-child { border-bottom: none; }
+    .ctx-item:active { background: var(--surface3); }
+    .ctx-item.danger { color: var(--accent2); }
+
+    /* ── Misc ──────────────────────────────────── */
+    .pin-badge {
+      font-size: 14px;
+      margin-left: 4px;
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- Top bar -->
+  <div class="topbar">
+    <button class="back-btn" id="back-btn" onclick="goBack()">‹</button>
+    <h1 id="topbar-title">Notes</h1>
+    <div class="actions">
+      <button class="icon-btn" title="Sort" onclick="openSortMenu(event)">⇅</button>
+    </div>
+  </div>
+
+  <!-- Search -->
+  <div class="search-wrap" id="search-wrap">
+    <input type="search" id="search-input" placeholder="Search notes and folders…" oninput="onSearch(this.value)" />
+  </div>
+
+  <!-- Breadcrumb -->
+  <div class="breadcrumb" id="breadcrumb"></div>
+
+  <!-- Main scroll area -->
+  <div class="scroll-area" id="scroll-area"></div>
+</div>
+
+<!-- Note editor -->
+<div id="note-editor">
+  <div class="editor-topbar">
+    <button class="icon-btn" onclick="closeEditor()" style="width:36px;height:36px;font-size:20px;background:none;color:var(--accent)">‹</button>
+    <h2 id="editor-label">Note</h2>
+    <button class="icon-btn" onclick="openNoteMenu(event)" title="More">⋯</button>
+  </div>
+  <input id="editor-title" type="text" placeholder="Title" oninput="autoSave()" />
+  <div id="editor-body">
+    <textarea id="editor-textarea" placeholder="Start typing…" oninput="autoSave()"></textarea>
+  </div>
+  <div id="list-editor" style="display:none">
+    <div id="list-items"></div>
+    <button class="add-list-item-btn" onclick="addListItem()">＋ Add item</button>
+  </div>
+</div>
+
+<!-- FAB -->
+<div class="fab-container" id="fab">
+  <div class="fab-menu" id="fab-menu">
+    <div class="fab-item" onclick="createFolder()">
+      <span class="fab-item-label">New Folder</span>
+      <button class="fab-item-btn" style="background:#f4a261;color:#fff">📁</button>
+    </div>
+    <div class="fab-item" onclick="createNote('list')">
+      <span class="fab-item-label">New List</span>
+      <button class="fab-item-btn" style="background:#2ec4b6;color:#fff">✓</button>
+    </div>
+    <div class="fab-item" onclick="createNote('text')">
+      <span class="fab-item-label">New Note</span>
+      <button class="fab-item-btn" style="background:var(--accent);color:#fff">✏️</button>
+    </div>
+  </div>
+  <button class="fab-main" id="fab-main" onclick="toggleFab()">+</button>
+</div>
+
+<!-- Folder modal -->
+<div class="modal-overlay" id="folder-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2 id="folder-modal-title">New Folder</h2>
+    <label>Name</label>
+    <input type="text" id="folder-name-input" placeholder="Folder name…" />
+    <label>Emoji</label>
+    <div class="emoji-row" id="emoji-row"></div>
+    <label>Color</label>
+    <div class="color-row" id="color-row"></div>
+    <div class="modal-btns">
+      <button class="btn btn-secondary" onclick="closeFolderModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveFolderModal()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm modal -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2 id="confirm-title">Delete?</h2>
+    <p id="confirm-msg" style="color:var(--text2);font-size:15px;margin-bottom:4px"></p>
+    <div class="modal-btns" style="margin-top:24px">
+      <button class="btn btn-secondary" onclick="closeConfirm()">Cancel</button>
+      <button class="btn btn-danger" id="confirm-ok-btn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Context menu -->
+<div class="ctx-menu" id="ctx-menu"></div>
+<!-- Sort menu -->
+<div class="ctx-menu" id="sort-menu">
+  <div class="ctx-item" onclick="setSort('modified')">📅 Last Modified</div>
+  <div class="ctx-item" onclick="setSort('created')">🆕 Date Created</div>
+  <div class="ctx-item" onclick="setSort('alpha')">🔤 Alphabetical</div>
+  <div class="ctx-item" onclick="setSort('type')">📌 Type</div>
+</div>
+
+<script>
+// ────────────────────────────────────────────────────────
+//  DATA LAYER
+// ────────────────────────────────────────────────────────
+const DB_KEY = 'notesapp_v2';
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(DB_KEY)) || defaultDB(); }
+  catch { return defaultDB(); }
+}
+
+function defaultDB() {
+  return { folders: [], notes: [], sortBy: 'modified' };
+}
+
+function save(db) { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+
+let db = load();
+
+// ────────────────────────────────────────────────────────
+//  STATE
+// ────────────────────────────────────────────────────────
+let currentFolderId = null;   // null = root
+let editingNoteId = null;
+let editingFolderId = null;
+let autoSaveTimer = null;
+let fabOpen = false;
+let confirmCallback = null;
+
+// ────────────────────────────────────────────────────────
+//  HELPERS
+// ────────────────────────────────────────────────────────
+const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+const qs = id => document.getElementById(id);
+
+function fmtDate(ts) {
+  const d = new Date(ts);
+  const now = new Date();
+  const diff = now - d;
+  if (diff < 60000) return 'just now';
+  if (diff < 3600000) return Math.floor(diff / 60000) + 'm ago';
+  if (diff < 86400000) return Math.floor(diff / 3600000) + 'h ago';
+  if (d.getFullYear() === now.getFullYear())
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+const FOLDER_COLORS = ['#6c63ff','#ff6584','#f4a261','#2ec4b6','#e76f51','#06d6a0','#118ab2','#ffd166'];
+const FOLDER_EMOJIS = ['📁','📂','⭐','🎯','💼','📚','🏠','❤️','🎨','🔬','💡','🎵','🛒','✈️','🏋️','📷'];
+
+// ────────────────────────────────────────────────────────
+//  RENDER
+// ────────────────────────────────────────────────────────
+function render() {
+  const query = qs('search-input').value.trim().toLowerCase();
+  const area = qs('scroll-area');
+  area.innerHTML = '';
+
+  // Breadcrumb
+  renderBreadcrumb();
+
+  const isSearching = query.length > 0;
+
+  if (isSearching) {
+    renderSearch(query, area);
+    return;
+  }
+
+  // Folders in current view
+  const folders = db.folders.filter(f => f.parentId === currentFolderId);
+  // Notes in current view
+  const notes = db.notes.filter(n => n.folderId === currentFolderId);
+
+  const sorted = sortItems(folders, notes);
+
+  if (sorted.folders.length === 0 && sorted.notes.length === 0) {
+    area.innerHTML = `<div class="empty"><div class="icon">📝</div><p>No notes yet.<br>Tap <b>+</b> to get started.</p></div>`;
+    return;
+  }
+
+  if (sorted.folders.length > 0) {
+    if (sorted.notes.length > 0) {
+      const lbl = document.createElement('div');
+      lbl.className = 'section-label';
+      lbl.textContent = 'Folders';
+      area.appendChild(lbl);
+    }
+    sorted.folders.forEach(f => area.appendChild(folderCard(f)));
+  }
+
+  if (sorted.notes.length > 0) {
+    if (sorted.folders.length > 0) {
+      const lbl = document.createElement('div');
+      lbl.className = 'section-label';
+      lbl.textContent = 'Notes';
+      area.appendChild(lbl);
+    }
+    sorted.notes.forEach(n => area.appendChild(noteCard(n)));
+  }
+}
+
+function sortItems(folders, notes) {
+  const s = db.sortBy || 'modified';
+  const sortFn = {
+    modified: (a, b) => b.updatedAt - a.updatedAt,
+    created: (a, b) => b.createdAt - a.createdAt,
+    alpha: (a, b) => (a.name || a.title || '').localeCompare(b.name || b.title || ''),
+    type: (a, b) => (a.type || '').localeCompare(b.type || ''),
+  }[s] || ((a,b) => b.updatedAt - a.updatedAt);
+
+  // pinned first
+  const pinnedNotes = notes.filter(n => n.pinned).sort(sortFn);
+  const unpinnedNotes = notes.filter(n => !n.pinned).sort(sortFn);
+
+  return {
+    folders: [...folders].sort(sortFn),
+    notes: [...pinnedNotes, ...unpinnedNotes],
+  };
+}
+
+function renderSearch(query, area) {
+  const lbl = document.createElement('div');
+  lbl.className = 'section-label';
+  lbl.textContent = `Results for "${query}"`;
+  area.appendChild(lbl);
+
+  const matchFolders = db.folders.filter(f => f.name.toLowerCase().includes(query));
+  const matchNotes = db.notes.filter(n =>
+    (n.title || '').toLowerCase().includes(query) ||
+    (n.body || '').toLowerCase().includes(query) ||
+    (n.items || []).some(i => (i.text || '').toLowerCase().includes(query))
+  );
+
+  if (matchFolders.length === 0 && matchNotes.length === 0) {
+    area.innerHTML = `<div class="empty"><div class="icon">🔍</div><p>No results found.</p></div>`;
+    return;
+  }
+
+  matchFolders.forEach(f => area.appendChild(folderCard(f)));
+  matchNotes.forEach(n => area.appendChild(noteCard(n)));
+}
+
+function renderBreadcrumb() {
+  const bc = qs('breadcrumb');
+  const backBtn = qs('back-btn');
+  const topTitle = qs('topbar-title');
+
+  if (!currentFolderId) {
+    bc.style.display = 'none';
+    backBtn.style.display = 'none';
+    topTitle.textContent = 'Notes';
+    return;
+  }
+
+  // build path
+  const path = [];
+  let id = currentFolderId;
+  while (id) {
+    const f = db.folders.find(f => f.id === id);
+    if (!f) break;
+    path.unshift(f);
+    id = f.parentId;
+  }
+
+  topTitle.textContent = path[path.length - 1]?.name || 'Notes';
+  backBtn.style.display = 'flex';
+
+  bc.style.display = 'flex';
+  bc.innerHTML = '';
+
+  const root = document.createElement('span');
+  root.textContent = '🏠 All';
+  root.onclick = () => { currentFolderId = null; render(); };
+  bc.appendChild(root);
+
+  path.forEach((f, i) => {
+    const sep = document.createElement('span');
+    sep.className = 'sep';
+    sep.textContent = '›';
+    bc.appendChild(sep);
+
+    const s = document.createElement('span');
+    s.textContent = f.name;
+    if (i < path.length - 1) {
+      s.onclick = () => { currentFolderId = f.id; render(); };
+    } else {
+      s.style.color = 'var(--text)';
+    }
+    bc.appendChild(s);
+  });
+}
+
+function folderCard(f) {
+  const el = document.createElement('div');
+  el.className = 'folder-card';
+
+  const noteCount = db.notes.filter(n => n.folderId === f.id).length;
+  const subCount = db.folders.filter(sf => sf.parentId === f.id).length;
+  const meta = [
+    subCount > 0 ? `${subCount} folder${subCount > 1 ? 's' : ''}` : '',
+    `${noteCount} note${noteCount !== 1 ? 's' : ''}`,
+  ].filter(Boolean).join(' · ');
+
+  el.innerHTML = `
+    <div class="folder-icon" style="background:${f.color}22">${f.emoji || '📁'}</div>
+    <div class="folder-info">
+      <div class="folder-name">${esc(f.name)}</div>
+      <div class="folder-meta">${meta}</div>
+    </div>
+    <div class="folder-actions">
+      <button class="small-btn" title="More">⋯</button>
+    </div>
+    <div class="folder-chevron">›</div>
+  `;
+
+  el.querySelector('.small-btn').addEventListener('click', e => {
+    e.stopPropagation();
+    openFolderCtx(e, f.id);
+  });
+
+  el.addEventListener('click', () => {
+    currentFolderId = f.id;
+    render();
+  });
+
+  return el;
+}
+
+function noteCard(n) {
+  const el = document.createElement('div');
+  el.className = 'note-card';
+
+  const icon = n.type === 'list' ? '✓' : '📝';
+  const preview = n.type === 'list'
+    ? (n.items || []).map(i => (i.checked ? '☑' : '☐') + ' ' + (i.text || '')).join('  ') || 'Empty list'
+    : (n.body || 'Empty note');
+
+  el.innerHTML = `
+    <div class="note-card-actions">
+      ${n.pinned ? '<span class="pin-badge">📌</span>' : ''}
+      <button class="small-btn" title="More">⋯</button>
+    </div>
+    <div class="note-card-header">
+      <div class="note-type-badge">${icon}</div>
+      <div class="note-card-info">
+        <div class="note-title">${esc(n.title || 'Untitled')}</div>
+        <div class="note-preview">${esc(preview)}</div>
+        <div class="note-date">${fmtDate(n.updatedAt)}</div>
+      </div>
+    </div>
+  `;
+
+  el.querySelector('.small-btn').addEventListener('click', e => {
+    e.stopPropagation();
+    openNoteCtx(e, n.id);
+  });
+
+  el.addEventListener('click', () => openNote(n.id));
+  return el;
+}
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+// ────────────────────────────────────────────────────────
+//  FAB
+// ────────────────────────────────────────────────────────
+function toggleFab() {
+  fabOpen = !fabOpen;
+  qs('fab-menu').classList.toggle('open', fabOpen);
+  qs('fab-main').classList.toggle('open', fabOpen);
+  if (fabOpen) {
+    document.addEventListener('click', closeFabOutside, { once: true, capture: true });
+  }
+}
+
+function closeFabOutside(e) {
+  if (!qs('fab').contains(e.target)) {
+    fabOpen = false;
+    qs('fab-menu').classList.remove('open');
+    qs('fab-main').classList.remove('open');
+  }
+}
+
+// ────────────────────────────────────────────────────────
+//  FOLDER CRUD
+// ────────────────────────────────────────────────────────
+let folderPickedEmoji = FOLDER_EMOJIS[0];
+let folderPickedColor = FOLDER_COLORS[0];
+
+function createFolder() {
+  closeFabIfOpen();
+  editingFolderId = null;
+  qs('folder-modal-title').textContent = 'New Folder';
+  qs('folder-name-input').value = '';
+  buildFolderPickers('📁', FOLDER_COLORS[0]);
+  qs('folder-modal').classList.add('open');
+  setTimeout(() => qs('folder-name-input').focus(), 300);
+}
+
+function editFolder(id) {
+  const f = db.folders.find(f => f.id === id);
+  if (!f) return;
+  editingFolderId = id;
+  qs('folder-modal-title').textContent = 'Edit Folder';
+  qs('folder-name-input').value = f.name;
+  buildFolderPickers(f.emoji || '📁', f.color || FOLDER_COLORS[0]);
+  qs('folder-modal').classList.add('open');
+}
+
+function buildFolderPickers(selEmoji, selColor) {
+  folderPickedEmoji = selEmoji;
+  folderPickedColor = selColor;
+
+  const er = qs('emoji-row');
+  er.innerHTML = '';
+  FOLDER_EMOJIS.forEach(e => {
+    const d = document.createElement('span');
+    d.className = 'emoji-opt' + (e === selEmoji ? ' selected' : '');
+    d.textContent = e;
+    d.onclick = () => {
+      folderPickedEmoji = e;
+      er.querySelectorAll('.emoji-opt').forEach(x => x.classList.remove('selected'));
+      d.classList.add('selected');
+    };
+    er.appendChild(d);
+  });
+
+  const cr = qs('color-row');
+  cr.innerHTML = '';
+  FOLDER_COLORS.forEach(c => {
+    const d = document.createElement('div');
+    d.className = 'color-dot' + (c === selColor ? ' selected' : '');
+    d.style.background = c;
+    d.onclick = () => {
+      folderPickedColor = c;
+      cr.querySelectorAll('.color-dot').forEach(x => x.classList.remove('selected'));
+      d.classList.add('selected');
+    };
+    cr.appendChild(d);
+  });
+}
+
+function saveFolderModal() {
+  const name = qs('folder-name-input').value.trim();
+  if (!name) { qs('folder-name-input').focus(); return; }
+
+  const now = Date.now();
+  if (editingFolderId) {
+    const f = db.folders.find(f => f.id === editingFolderId);
+    if (f) { f.name = name; f.emoji = folderPickedEmoji; f.color = folderPickedColor; f.updatedAt = now; }
+  } else {
+    db.folders.push({
+      id: uid(), name, emoji: folderPickedEmoji, color: folderPickedColor,
+      parentId: currentFolderId, createdAt: now, updatedAt: now,
+    });
+  }
+
+  save(db);
+  closeFolderModal();
+  render();
+}
+
+function closeFolderModal() {
+  qs('folder-modal').classList.remove('open');
+  editingFolderId = null;
+}
+
+function deleteFolder(id) {
+  openConfirm('Delete folder?', 'This will delete the folder and all its contents permanently.', () => {
+    removeFolderRecursive(id);
+    save(db);
+    if (currentFolderId === id) currentFolderId = null;
+    render();
+  });
+}
+
+function removeFolderRecursive(id) {
+  db.notes = db.notes.filter(n => n.folderId !== id);
+  const sub = db.folders.filter(f => f.parentId === id).map(f => f.id);
+  sub.forEach(removeFolderRecursive);
+  db.folders = db.folders.filter(f => f.id !== id);
+}
+
+// ────────────────────────────────────────────────────────
+//  NOTE CRUD
+// ────────────────────────────────────────────────────────
+function createNote(type) {
+  closeFabIfOpen();
+  const now = Date.now();
+  const note = {
+    id: uid(), type, title: '', folderId: currentFolderId,
+    body: '', items: [], pinned: false, createdAt: now, updatedAt: now,
+  };
+  db.notes.push(note);
+  save(db);
+  openNote(note.id);
+}
+
+function openNote(id) {
+  const note = db.notes.find(n => n.id === id);
+  if (!note) return;
+  editingNoteId = id;
+
+  qs('editor-label').textContent = note.type === 'list' ? 'List' : 'Note';
+  qs('editor-title').value = note.title;
+
+  if (note.type === 'list') {
+    qs('editor-body').style.display = 'none';
+    qs('list-editor').style.display = 'block';
+    renderListEditor(note);
+  } else {
+    qs('editor-body').style.display = 'block';
+    qs('list-editor').style.display = 'none';
+    qs('editor-textarea').value = note.body;
+  }
+
+  qs('note-editor').classList.add('open');
+}
+
+function closeEditor() {
+  autoSaveNow();
+  qs('note-editor').classList.remove('open');
+
+  // Remove if untitled and empty
+  const note = db.notes.find(n => n.id === editingNoteId);
+  if (note) {
+    const isEmpty = note.type === 'list'
+      ? (!note.title && (note.items || []).every(i => !i.text))
+      : (!note.title && !note.body);
+    if (isEmpty) {
+      db.notes = db.notes.filter(n => n.id !== editingNoteId);
+      save(db);
+    }
+  }
+
+  editingNoteId = null;
+  render();
+}
+
+function autoSave() {
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer = setTimeout(autoSaveNow, 800);
+}
+
+function autoSaveNow() {
+  if (!editingNoteId) return;
+  const note = db.notes.find(n => n.id === editingNoteId);
+  if (!note) return;
+  note.title = qs('editor-title').value;
+  if (note.type === 'text') note.body = qs('editor-textarea').value;
+  note.updatedAt = Date.now();
+  save(db);
+}
+
+function deleteNote(id) {
+  openConfirm('Delete note?', 'This note will be permanently deleted.', () => {
+    if (editingNoteId === id) {
+      qs('note-editor').classList.remove('open');
+      editingNoteId = null;
+    }
+    db.notes = db.notes.filter(n => n.id !== id);
+    save(db);
+    render();
+  });
+}
+
+function togglePin(id) {
+  const note = db.notes.find(n => n.id === id);
+  if (note) { note.pinned = !note.pinned; note.updatedAt = Date.now(); save(db); render(); }
+}
+
+function moveNote(id) {
+  const note = db.notes.find(n => n.id === id);
+  if (!note) return;
+
+  // build folder options
+  const opts = [{ id: null, name: '🏠 All Notes (root)' }];
+  function collectFolders(parentId, depth) {
+    db.folders.filter(f => f.parentId === parentId).forEach(f => {
+      opts.push({ id: f.id, name: '  '.repeat(depth) + f.emoji + ' ' + f.name });
+      collectFolders(f.id, depth + 1);
+    });
+  }
+  collectFolders(null, 0);
+
+  // Use a simple prompt-based select via custom modal
+  openMoveModal(note, opts);
+}
+
+let moveModalOpen = false;
+function openMoveModal(note, opts) {
+  // Build a quick modal
+  let existing = document.getElementById('move-modal');
+  if (existing) existing.remove();
+
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay open';
+  overlay.id = 'move-modal';
+  overlay.innerHTML = `
+    <div class="modal">
+      <div class="modal-handle"></div>
+      <h2>Move Note</h2>
+      <label>Select folder</label>
+      <select id="move-select" style="margin-top:8px">
+        ${opts.map(o => `<option value="${o.id === null ? '__root__' : o.id}" ${o.id === note.folderId ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}
+      </select>
+      <div class="modal-btns">
+        <button class="btn btn-secondary" onclick="document.getElementById('move-modal').remove()">Cancel</button>
+        <button class="btn btn-primary" onclick="confirmMove('${note.id}')">Move</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+}
+
+function confirmMove(noteId) {
+  const sel = document.getElementById('move-select');
+  if (!sel) return;
+  const val = sel.value;
+  const note = db.notes.find(n => n.id === noteId);
+  if (note) {
+    note.folderId = val === '__root__' ? null : val;
+    note.updatedAt = Date.now();
+    save(db);
+  }
+  document.getElementById('move-modal')?.remove();
+  render();
+}
+
+// ────────────────────────────────────────────────────────
+//  LIST EDITOR
+// ────────────────────────────────────────────────────────
+function renderListEditor(note) {
+  const container = qs('list-items');
+  container.innerHTML = '';
+  (note.items || []).forEach((item, idx) => {
+    container.appendChild(listItemRow(item, idx));
+  });
+}
+
+function listItemRow(item, idx) {
+  const row = document.createElement('div');
+  row.className = 'list-item-row';
+  row.dataset.idx = idx;
+
+  const check = document.createElement('button');
+  check.className = 'list-check' + (item.checked ? ' checked' : '');
+  check.innerHTML = item.checked ? '✓' : '';
+  check.addEventListener('click', () => toggleListItem(idx));
+
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'list-item-text' + (item.checked ? ' done' : '');
+  input.value = item.text || '';
+  input.placeholder = 'Item…';
+  input.addEventListener('input', () => updateListItem(idx, input.value));
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); addListItem(); }
+    if (e.key === 'Backspace' && !input.value) { e.preventDefault(); removeListItem(idx); }
+  });
+
+  const del = document.createElement('button');
+  del.className = 'list-del-btn';
+  del.innerHTML = '×';
+  del.addEventListener('click', () => removeListItem(idx));
+
+  row.append(check, input, del);
+  return row;
+}
+
+function getEditingNote() { return db.notes.find(n => n.id === editingNoteId); }
+
+function addListItem() {
+  const note = getEditingNote();
+  if (!note) return;
+  note.items = note.items || [];
+  note.items.push({ text: '', checked: false });
+  note.updatedAt = Date.now();
+  save(db);
+  renderListEditor(note);
+  // Focus last input
+  const rows = qs('list-items').querySelectorAll('.list-item-text');
+  rows[rows.length - 1]?.focus();
+}
+
+function toggleListItem(idx) {
+  const note = getEditingNote();
+  if (!note || !note.items[idx]) return;
+  note.items[idx].checked = !note.items[idx].checked;
+  note.updatedAt = Date.now();
+  save(db);
+  renderListEditor(note);
+}
+
+function updateListItem(idx, val) {
+  const note = getEditingNote();
+  if (!note || !note.items[idx]) return;
+  note.items[idx].text = val;
+  autoSave();
+}
+
+function removeListItem(idx) {
+  const note = getEditingNote();
+  if (!note) return;
+  note.items.splice(idx, 1);
+  note.updatedAt = Date.now();
+  save(db);
+  renderListEditor(note);
+}
+
+// ────────────────────────────────────────────────────────
+//  CONTEXT MENUS
+// ────────────────────────────────────────────────────────
+function positionMenu(menu, e) {
+  const x = Math.min(e.clientX, window.innerWidth - 180);
+  const y = Math.min(e.clientY + 10, window.innerHeight - 200);
+  menu.style.left = x + 'px';
+  menu.style.top = y + 'px';
+  menu.classList.add('open');
+  setTimeout(() => document.addEventListener('click', closeMenus, { once: true }), 10);
+}
+
+function closeMenus() {
+  qs('ctx-menu').classList.remove('open');
+  qs('sort-menu').classList.remove('open');
+}
+
+function openFolderCtx(e, id) {
+  const menu = qs('ctx-menu');
+  menu.innerHTML = `
+    <div class="ctx-item" onclick="closeMenus();editFolder('${id}')">✏️ Edit</div>
+    <div class="ctx-item danger" onclick="closeMenus();deleteFolder('${id}')">🗑 Delete</div>
+  `;
+  positionMenu(menu, e);
+}
+
+function openNoteCtx(e, id) {
+  const note = db.notes.find(n => n.id === id);
+  const menu = qs('ctx-menu');
+  menu.innerHTML = `
+    <div class="ctx-item" onclick="closeMenus();openNote('${id}')">✏️ Edit</div>
+    <div class="ctx-item" onclick="closeMenus();togglePin('${id}')">${note?.pinned ? '📌 Unpin' : '📌 Pin'}</div>
+    <div class="ctx-item" onclick="closeMenus();moveNote('${id}')">📂 Move</div>
+    <div class="ctx-item danger" onclick="closeMenus();deleteNote('${id}')">🗑 Delete</div>
+  `;
+  positionMenu(menu, e);
+}
+
+function openNoteMenu(e) {
+  if (!editingNoteId) return;
+  const note = db.notes.find(n => n.id === editingNoteId);
+  const menu = qs('ctx-menu');
+  menu.innerHTML = `
+    <div class="ctx-item" onclick="closeMenus();togglePin('${editingNoteId}')">${note?.pinned ? '📌 Unpin' : '📌 Pin'}</div>
+    <div class="ctx-item" onclick="closeMenus();moveNote('${editingNoteId}')">📂 Move</div>
+    <div class="ctx-item danger" onclick="closeMenus();deleteNote('${editingNoteId}')">🗑 Delete</div>
+  `;
+  positionMenu(menu, e);
+}
+
+function openSortMenu(e) {
+  positionMenu(qs('sort-menu'), e);
+}
+
+function setSort(s) {
+  db.sortBy = s;
+  save(db);
+  closeMenus();
+  render();
+}
+
+// ────────────────────────────────────────────────────────
+//  CONFIRM MODAL
+// ────────────────────────────────────────────────────────
+function openConfirm(title, msg, cb) {
+  qs('confirm-title').textContent = title;
+  qs('confirm-msg').textContent = msg;
+  confirmCallback = cb;
+  qs('confirm-modal').classList.add('open');
+  qs('confirm-ok-btn').onclick = () => { closeConfirm(); cb(); };
+}
+
+function closeConfirm() { qs('confirm-modal').classList.remove('open'); confirmCallback = null; }
+
+// ────────────────────────────────────────────────────────
+//  NAVIGATION
+// ────────────────────────────────────────────────────────
+function goBack() {
+  if (currentFolderId) {
+    const f = db.folders.find(f => f.id === currentFolderId);
+    currentFolderId = f?.parentId ?? null;
+    render();
+  }
+}
+
+function onSearch(val) { render(); }
+
+// ────────────────────────────────────────────────────────
+//  MISC
+// ────────────────────────────────────────────────────────
+function closeFabIfOpen() {
+  if (fabOpen) {
+    fabOpen = false;
+    qs('fab-menu').classList.remove('open');
+    qs('fab-main').classList.remove('open');
+  }
+}
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => {
+    if (e.target === o) {
+      o.classList.remove('open');
+      editingFolderId = null;
+      confirmCallback = null;
+    }
+  });
+});
+
+// Back button / swipe support
+window.addEventListener('popstate', () => {
+  if (qs('note-editor').classList.contains('open')) { closeEditor(); history.pushState(null, ''); }
+  else if (currentFolderId) { goBack(); history.pushState(null, ''); }
+});
+
+history.pushState(null, '');
+
+// ────────────────────────────────────────────────────────
+//  INIT
+// ────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
